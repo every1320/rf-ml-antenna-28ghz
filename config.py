@@ -75,3 +75,4 @@ C0 = 299792458.0
 LAMBDA0_MM = C0 / F0 * 1e3          # 10.71 mm
 ARRAY_N = 8
 ARRAY_D_MM = LAMBDA0_MM / 2         # 5.35 mm
+# ARRAY_D_MM = LAMBDA0_MM * 0.7
