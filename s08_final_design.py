@@ -45,8 +45,9 @@ if cuts:
     np.savez(os.path.join(cfg.DATA_DIR, "final_pattern.npz"), **pat)
 
 fig, ax = plt.subplots(1, 2, figsize=(12, 4.3))
-ax[0].plot(nom_f / 1e9, s11_db(nom_m), "--", color="gray", lw=2, label="Initial (formula)")
-ax[0].plot(fin_f / 1e9, s11_db(fin_m), "k", lw=2, label="Optimized (multi-fidelity BO)")
+ax[0].plot(nom_f / 1e9, s11_db(nom_m), "--", color="gray", lw=2, label="Initial (formula-based dims)")
+ax[0].plot(fin_f / 1e9, s11_db(fin_m), "k", lw=2, label=("Best design: " + {"doe": "LHS", "bo": "BO", "candidate": "surrogate"}.get(str(best.get("run_id", "")).split("_")[0], "")
+                 + f" ({best.get('run_id', '?')})"))
 ax[0].axvspan(cfg.BAND[0] / 1e9, cfg.BAND[1] / 1e9, color="tab:green", alpha=0.15, label="n261")
 ax[0].axhline(-10, color="r", ls="--", lw=1)
 ax[0].set(xlabel="Frequency (GHz)", ylabel="S11 (dB)", ylim=(-40, 0), title="S11: before vs after (CST)")
