@@ -1,0 +1,16 @@
+# 연습(데모) 모드 산출물 - 절대 공개하지 않음
+cst_exports_demo/
+data_demo/
+figures_demo/
+
+# CST 프로젝트 파일과 결과 폴더 (용량 큼, 필요하면 따로 보관)
+*.cst
+*/Result/
+*/Model/
+
+# 파이썬 / 편집기
+__pycache__/
+*.pyc
+venv/
+.venv/
+.vscode/

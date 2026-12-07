@@ -1,0 +1,12 @@
+{
+  "params": {
+    "L": 2.53,
+    "W": 3.34,
+    "xf": 1.1
+  },
+  "model": "GP (CST only)",
+  "pred_band_max_dB": -12.774232860032434,
+  "pred_std_dB": 0.728245067188705,
+  "pred_f_res_GHz": 28.34474558834554,
+  "best_in_dataset_dB": -12.26235145026676
+}
