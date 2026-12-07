@@ -1,13 +1,13 @@
 # -*- coding: utf-8 -*-
 """
-tools/make_demo_exports.py - [연습용] CST 없이 '가짜 CST 결과 파일'을 만들어 주는 도구
+tools/make_demo_exports.py - [demo only] creates synthetic 'CST result files' without CST
 
-목적: CST를 돌리기 전에 Python 쪽 흐름 전체를 연습/점검.
-      만들어지는 숫자는 실제 CST 결과가 아닙니다. README/이력서에 절대 쓰지 마세요.
+Purpose: rehearse and test the whole Python flow before running CST.
+         The numbers are NOT real CST results and are never used in the README.
 
-사용 (항상 데모 모드에서):
-    set RFML_DEMO=1                       (cmd 창, 그 창에서만 유효)
-    python tools\\make_demo_exports.py    (지금 필요한 파일을 cst_exports_demo 폴더에 자동 생성)
+Usage (always in demo mode):
+    set RFML_DEMO=1                       (cmd window; valid only in that window)
+    python tools\\make_demo_exports.py    (creates the files needed now in cst_exports_demo)
 """
 import json
 import os
@@ -24,7 +24,7 @@ assert cfg.DEMO_MODE
 
 
 def fake_cst_zin(p, f, mesh_cpw=15):
-    """'CST라면 이렇게 나왔을 것'을 흉내 낸 가짜 고충실도 모델 (공식 모델과 일부러 다르게)"""
+    """Synthetic high-fidelity model that imitates CST (deliberately different from the formula model)"""
     L, W, xf = p["L"], p["W"], p["xf"]
     _, _, fr, R_edge, Q = patch_quantities(L, W)
     fr = fr * (0.962 + 0.012 * (W - 3.5) - 0.01 * (xf / L)) * (1 + 0.04 / mesh_cpw)
@@ -51,7 +51,7 @@ def write_s11(name, p, as_touchstone, mesh_cpw=15):
             fp.write("#Frequency / GHz\tS1,1 [Magnitude in dB]\n#----------------------------\n")
             for fi, si in zip(f, s):
                 fp.write(f"{fi/1e9:.6f}\t{20*np.log10(abs(si)):.6f}\n")
-    print("  생성:", os.path.basename(path))
+    print("  created:", os.path.basename(path))
 
 
 def write_cut(name, width_exp, peak):
@@ -62,7 +62,7 @@ def write_cut(name, width_exp, peak):
         fp.write("#Theta [deg.]\tDirectivity [dBi]\n#--------------\n")
         for a, b in zip(th, d):
             fp.write(f"{a:.1f}\t{b:.4f}\n")
-    print("  생성:", name + ".txt")
+    print("  created:", name + ".txt")
 
 
 def exists(name):
@@ -104,5 +104,5 @@ if os.path.exists(os.path.join(cfg.DATA_DIR, "best_design.json")):
             fp.write("#Frequency / GHz\tS3,2 [Magnitude in dB]\n")
             for fi in f:
                 fp.write(f"{fi/1e9:.4f}\t{-19 - 2*np.cos((fi-28e9)/2e9):.4f}\n")
-        print("  생성: eep_s22.txt, eep_s32.txt")
-print("완료 (데모 파일 위치:", cfg.EXPORT_DIR, ")")
+        print("  created: eep_s22.txt, eep_s32.txt")
+print("Done (demo files in:", cfg.EXPORT_DIR, ")")

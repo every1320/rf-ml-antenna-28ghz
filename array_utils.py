@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
 """
-array_utils.py - 위상배열 계산 공용 함수 (numpy만 사용, EM 시뮬레이션 불필요)
+array_utils.py - shared phased-array functions (numpy only, no EM simulation needed)
 
-핵심 식 (선형배열, x축 위 N개 소자, 간격 d):
-  AF(θ) = Σ w_n · exp( j·(k·x_n·sinθ + φ_n) ),   φ_n = -k·x_n·sinθ0   (θ0 방향으로 빔 조향)
-  전체 패턴 [dB] = 소자 패턴 EP(θ) [dB] + 배열 인자 AF(θ) [dB]
+Key equations (linear array, N elements on the x-axis, spacing d):
+  AF(θ) = Σ w_n · exp( j·(k·x_n·sinθ + φ_n) ),   φ_n = -k·x_n·sinθ0   (beam steered to θ0)
+  Total pattern [dB] = element pattern EP(θ) [dB] + array factor AF(θ) [dB]
 """
 import os
 import numpy as np
@@ -16,7 +16,7 @@ def positions(n, d_mm):
 
 
 def steering_phase(n, d_mm, theta0_deg, bits=None):
-    """θ0 조향을 위한 소자별 위상 [rad]. bits가 주어지면 그 비트 수로 양자화(위상변위기 모사)."""
+    """Per-element phase [rad] for steering to θ0. If bits is given, quantize to that many bits (phase shifter)."""
     k = 2 * np.pi / cfg.LAMBDA0_MM
     ph = -k * positions(n, d_mm) * np.sin(np.radians(theta0_deg))
     if bits is not None:
@@ -26,7 +26,7 @@ def steering_phase(n, d_mm, theta0_deg, bits=None):
 
 
 def array_factor(w, d_mm, theta_deg, phase):
-    """복소 배열 인자 (정규화 안 함). w: 진폭 가중치(길이 N), phase: 소자 위상 [rad]"""
+    """Complex array factor (not normalized). w: amplitude weights (length N), phase: element phases [rad]"""
     k = 2 * np.pi / cfg.LAMBDA0_MM
     x = positions(len(w), d_mm)
     th = np.radians(np.atleast_1d(theta_deg))
@@ -38,10 +38,10 @@ def db(x):
 
 
 def beam_metrics(theta_deg, pattern_db):
-    """주빔 방향, 반전력빔폭(HPBW), 최대 부엽(SLL, 주빔 대비 dB)"""
+    """Main-beam direction, half-power beamwidth (HPBW), peak sidelobe (SLL, dB relative to the main beam)"""
     p = pattern_db - pattern_db.max()
     i0 = int(np.argmax(p))
-    # 주빔 양쪽 첫 번째 극소점(null)까지를 주빔으로 간주
+    # the main beam extends to the first minimum (null) on each side
     lo = i0
     while lo > 0 and p[lo - 1] < p[lo]:
         lo -= 1
@@ -57,9 +57,9 @@ def beam_metrics(theta_deg, pattern_db):
 
 def load_element_pattern(theta_deg, plane="phi0"):
     """
-    소자 패턴 [dBi]을 θ에 맞춰 반환.
-    우선순위: data/eep.npz (10주차 배열 안 소자, CST) > data/final_pattern.npz (8주차 단독 소자, CST)
-              > 둘 다 없으면 cos^1.2 모델(최대 7 dBi)
+    Element pattern [dBi] interpolated to θ.
+    Priority: data/eep.npz (week 10, element inside the array, CST) > data/final_pattern.npz (week 8, isolated element, CST)
+              > cos^1.2 model (7 dBi peak) if neither exists
     """
     key = "D_phi0" if plane == "phi0" else "D_phi90"
     for path, label in ((os.path.join(cfg.DATA_DIR, "eep.npz"), "embedded element"),

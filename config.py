@@ -1,27 +1,27 @@
 # -*- coding: utf-8 -*-
 """
-config.py - 프로젝트 전체 공통 설정 (CST 학습판 버전)
+config.py - shared settings for the whole project (CST Learning Edition setup)
 
-이 파일만 고치면 모든 스크립트에 반영됩니다.
-단위: 길이 mm, 주파수 Hz (CST 화면은 GHz지만 Python 내부는 Hz로 통일)
+Edit only this file; every script picks up the change.
+Units: length mm, frequency Hz (CST shows GHz, Python works in Hz internally)
 """
 import os
 
 # ------------------------------------------------------------------
-# 1) 폴더 (자동 계산, 수정 불필요)
+# 1) Folders (computed automatically, no edits needed)
 # ------------------------------------------------------------------
 PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR    = os.path.join(PROJECT_DIR, "data")         # CSV, JSON, NPZ
-FIG_DIR     = os.path.join(PROJECT_DIR, "figures")      # 그래프
+FIG_DIR     = os.path.join(PROJECT_DIR, "figures")      # plots
 
-# CST에서 내보낸 결과 파일을 넣는 폴더 (이 폴더 이름 규칙은 문서 '파일 이름 규칙' 참고)
+# Folder for files exported from CST (file names follow the run names, e.g. doe_000.txt)
 EXPORT_DIR  = os.path.join(PROJECT_DIR, "cst_exports")
 
 # ------------------------------------------------------------------
-# 2) 연습(데모) 모드
-#    True  : CST 없이 '가짜 CST 결과 파일'(cst_exports_demo 폴더)로 전체 흐름을 연습
-#            -> 먼저 python tools/make_demo_exports.py 실행
-#    False : 실제 CST 결과(cst_exports 폴더) 사용  <- 실전은 반드시 False
+# 2) Demo mode
+#    True  : run the whole flow without CST on synthetic result files (cst_exports_demo folder)
+#            -> run python tools/make_demo_exports.py first
+#    False : use the real CST results (cst_exports folder)  <- always False for real results
 # ------------------------------------------------------------------
 DEMO_MODE = False
 if os.environ.get("RFML_DEMO") == "1":
@@ -35,41 +35,41 @@ for _d in (DATA_DIR, FIG_DIR, EXPORT_DIR):
     os.makedirs(_d, exist_ok=True)
 
 # ------------------------------------------------------------------
-# 3) 기판 (Rogers RO4003C 데이터시트 공개값) - CST 모델과 반드시 같은 값
+# 3) Substrate (Rogers RO4003C, public datasheet values) - must match the CST model
 # ------------------------------------------------------------------
-SUB_EPS_R = 3.55        # 설계용 유전율
-SUB_TAN_D = 0.0027      # 손실탄젠트
-SUB_H     = 0.508       # 기판 두께 [mm]
-SUB_SIZE  = 10.0        # 기판/그라운드 한 변 [mm] (학습판 메쉬 제한 때문에 작게)
+SUB_EPS_R = 3.55        # design permittivity
+SUB_TAN_D = 0.0027      # loss tangent
+SUB_H     = 0.508       # substrate thickness [mm]
+SUB_SIZE  = 10.0        # substrate/ground side length [mm] (small because of the Learning Edition mesh cap)
 
 # ------------------------------------------------------------------
-# 4) 주파수
+# 4) Frequency
 # ------------------------------------------------------------------
-F_MIN, F_MAX = 24e9, 32e9      # CST 주파수 범위와 동일하게
+F_MIN, F_MAX = 24e9, 32e9      # same as the CST frequency range
 F0 = 28e9
-N_FREQ = 801                   # Python 내부 보간용 포인트 수
-BAND = (27.5e9, 28.35e9)       # 목표 대역: 5G NR n261
+N_FREQ = 801                   # points for internal interpolation
+BAND = (27.5e9, 28.35e9)       # target band: 5G NR n261
 
 # ------------------------------------------------------------------
-# 5) 설계 변수 (CST Parameter List의 이름과 똑같이: L, W, xf)
+# 5) Design variables (same names as the CST Parameter List: L, W, xf)
 # ------------------------------------------------------------------
 PARAM_NAMES  = ["L", "W", "xf"]
 PARAM_BOUNDS = {
-    "L":  (2.10, 2.75),   # 패치 공진 길이 (x방향)
-    "W":  (2.80, 4.20),   # 패치 폭 (y방향)
-    "xf": (0.20, 1.10),   # 급전점 오프셋 (중심에서 -x방향), 제약: xf < L/2 - 0.1
+    "L":  (2.10, 2.75),   # patch resonant length (x direction)
+    "W":  (2.80, 4.20),   # patch width (y direction)
+    "xf": (0.20, 1.10),   # feed offset (from the centre toward -x), constraint: xf < L/2 - 0.1
 }
-NOMINAL = {"L": 2.60, "W": 3.55, "xf": 0.60}   # 교과서 공식 초기값
+NOMINAL = {"L": 2.60, "W": 3.55, "xf": 0.60}   # textbook-formula starting point
 
 # ------------------------------------------------------------------
-# 6) 실험 규모 (CST를 손으로 돌리므로 작게. 시간이 되면 늘려도 됨)
+# 6) Experiment size (kept small because CST runs are set up by hand)
 # ------------------------------------------------------------------
-N_DOE  = 20     # 3~4주차 LHS 설계점 수
-N_INIT = 6      # 베이지안 최적화 시작점 (DOE 앞쪽 재사용)
-N_BO   = 10     # 베이지안 최적화 추가 CST 실행 횟수
+N_DOE  = 20     # LHS design points (weeks 3-4)
+N_INIT = 6      # Bayesian optimization start points (first DOE points reused)
+N_BO   = 10     # additional CST runs for Bayesian optimization
 
 # ------------------------------------------------------------------
-# 7) 배열 (9~12주차)
+# 7) Array (weeks 9-12)
 # ------------------------------------------------------------------
 C0 = 299792458.0
 LAMBDA0_MM = C0 / F0 * 1e3          # 10.71 mm

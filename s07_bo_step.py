@@ -1,17 +1,17 @@
 # -*- coding: utf-8 -*-
 """
-[7주차] 베이지안 최적화 - 'Python이 다음 설계를 추천 -> 사람이 CST로 계산' 을 반복
+[Week 7] Bayesian optimization - repeat 'Python recommends the next design -> a person solves it in CST'
 
-학습판은 CST를 Python으로 자동 제어할 수 없으므로, 한 번 실행할 때마다 한 걸음만 진행합니다.
+The Learning Edition cannot be driven from Python, so each run advances one step.
 
-반복 방법 (총 config.N_BO = 10회):
-  1) python s07_bo_step.py              -> 화면에 'CST에 입력할 L, W, xf'와 저장 이름(bo_000 등)이 나옴
-  2) CST Parameter List에 그 값 입력 -> 계산 -> 그 이름으로 cst_exports 폴더에 내보내기
-  3) 다시 1)로. 10회가 끝나면 자동으로 최종 보고서와 그래프를 만듦
-  (중간 보고서만 보고 싶으면: python s07_bo_step.py --report)
+Loop (config.N_BO = 10 steps in total):
+  1) python s07_bo_step.py              -> prints the L, W, xf to enter in CST and the save name (bo_000 etc.)
+  2) enter the values in the CST Parameter List -> solve -> export to cst_exports under that name
+  3) back to 1). After 10 steps the final report and plots are created automatically
+  (interim report only: python s07_bo_step.py --report)
 
-모델: 5주차에서 더 정확했던 쪽(다중충실도 또는 GP) 자동 선택, 추천 기준: 기대개선량(EI)
-결과:  data/bo_log.json, data/bo_history.csv, data/best_design.json, figures/w7_bo_vs_lhs.png
+Model: the more accurate one in week 5 (multi-fidelity or GP), chosen automatically; acquisition: expected improvement (EI)
+Output: data/bo_log.json, data/bo_history.csv, data/best_design.json, figures/w7_bo_vs_lhs.png
 """
 import argparse
 import json
@@ -54,7 +54,7 @@ for e in log:
                      ignore_index=True)
 
 n_done = int((hist.source == "BO").sum())
-print(f"베이지안 최적화 진행: {n_done}/{cfg.N_BO}회 완료, 현재 최고 {hist[T].min():.2f} dB")
+print(f"Bayesian optimization: {n_done}/{cfg.N_BO} steps done, current best {hist[T].min():.2f} dB")
 for r in hist[hist.source == "BO"].itertuples():
     print(f"  {r.run_id}: L={r.L:.2f} W={r.W:.2f} xf={r.xf:.2f} -> {getattr(r, T):.2f} dB")
 
@@ -62,22 +62,22 @@ for r in hist[hist.source == "BO"].itertuples():
 def show_todo(e):
     p = e["params"]
     print("\n" + "=" * 58)
-    print(f" CST에 입력할 값  ->  L = {p['L']:.2f}   W = {p['W']:.2f}   xf = {p['xf']:.2f}")
-    print(f" 계산 후 저장 이름 ->  {e['run_id']}.s1p  (또는 {e['run_id']}.txt)")
-    print(f" 모델 예측: {e['pred_mu']:.1f} ± {e['pred_sd']:.1f} dB")
+    print(f" Enter in CST      ->  L = {p['L']:.2f}   W = {p['W']:.2f}   xf = {p['xf']:.2f}")
+    print(f" Save name         ->  {e['run_id']}.s1p  (or {e['run_id']}.txt)")
+    print(f" Model prediction: {e['pred_mu']:.1f} ± {e['pred_sd']:.1f} dB")
     print("=" * 58)
-    print("저장 후 다시 실행: python s07_bo_step.py")
+    print("After saving, run again: python s07_bo_step.py")
 
 
 if pending is not None and not args.report:
-    print("\n[대기 중] 아직 이 설계의 CST 결과 파일이 없습니다.")
+    print("\n[WAITING] No CST result file for this design yet.")
     show_todo(pending)
     raise SystemExit
 
 if n_done < cfg.N_BO and not args.report:
     X, y = hist[cfg.PARAM_NAMES].values, hist[T].values
     Model, mname = best_model_class(os.path.join(cfg.DATA_DIR, "surrogate_metrics.csv"), T)
-    print(f"(대리모델: {mname} - 5주차 교차검증에서 더 정확했던 쪽)")
+    print(f"(Surrogate: {mname} - the more accurate one in the week-5 cross-validation)")
     mf = Model(T, seed=n_done).fit(X, y)
     Xc = from_unit(random_candidates(20000, seed=100 + n_done))
     mu, sd = mf.predict(Xc, return_std=True)
@@ -93,9 +93,9 @@ if n_done < cfg.N_BO and not args.report:
     show_todo(e)
     raise SystemExit
 
-# ---------------- 최종 보고 ----------------
+# ---------------- Final report ----------------
 hist.to_csv(os.path.join(cfg.DATA_DIR, "bo_history.csv"), index=False)
-# 최종 설계 = 지금까지 CST로 계산한 '모든' 설계(DOE + 6주차 candidate + BO) 중 최고
+# Final design = best of ALL designs solved in CST so far (DOE + week-6 candidate + BO)
 pool = pd.concat([ds[["run_id", *cfg.PARAM_NAMES, T, "f_res_GHz", "bw10_MHz"]], hist[hist.source == "BO"]],
                  ignore_index=True)
 cj = os.path.join(cfg.DATA_DIR, "surrogate_candidate.json")
@@ -140,15 +140,15 @@ ax.set(xlabel="Number of CST simulations", ylabel="Best worst-in-band S11 (dB)",
 ax.legend(fontsize=8); ax.grid(alpha=0.3)
 fig.tight_layout(); fig.savefig(os.path.join(cfg.FIG_DIR, "w7_bo_vs_lhs.png"), dpi=150)
 
-print("\n최종 설계 (DOE·candidate·BO 전체 중 최고, 출처:", best["run_id"], ")\n", json.dumps(best, indent=2))
-print(f"(A) 목표 -10 dB 첫 도달 CST 횟수 -> BO: {hA_bo}, LHS(중앙값): {hA_l}")
-print(f"(B) LHS {len(y_lhs)}회 최고값({y_lhs.min():.2f} dB) 도달 -> BO: {hB_bo}, LHS(중앙값): {hB_l}")
+print("\nFinal design (best of DOE, candidate and BO; source:", best["run_id"], ")\n", json.dumps(best, indent=2))
+print(f"(A) CST runs to first reach -10 dB -> BO: {hA_bo}, LHS (median): {hA_l}")
+print(f"(B) Runs to reach the best of {len(y_lhs)} LHS runs ({y_lhs.min():.2f} dB) -> BO: {hB_bo}, LHS (median): {hB_l}")
 for tag, bo_, l_ in (("A", hA_bo, hA_l), ("B", hB_bo, hB_l)):
     if bo_ and l_:
         r = 100 * (1 - bo_ / l_)
-        msg = f"CST 실행 {r:.0f}% 절감" if r >= 0 else f"BO가 LHS보다 {bo_ - l_:.0f}회 더 필요 (이 문제에서는 LHS가 유리)"
+        msg = f"{r:.0f}% fewer CST runs" if r >= 0 else f"BO needed {bo_ - l_:.0f} more runs than LHS (LHS wins on this problem)"
     else:
-        msg = "BO가 정해진 횟수 안에 도달하지 못함"
-    print(f"=> 기준 {tag}: {msg}")
-print("※ 결과가 불리해도 숨기지 말고 그대로 기록하세요.")
-print("다음: best_design.json의 설계를 CST로 다시 계산(원거리장 포함) -> 8주차")
+        msg = "BO did not reach it within the run budget"
+    print(f"=> Criterion {tag}: {msg}")
+print("Note: results are reported as measured, including unfavourable ones.")
+print("Next: re-solve the design in best_design.json in CST (with far field) -> week 8")

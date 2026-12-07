@@ -1,14 +1,14 @@
 # -*- coding: utf-8 -*-
 """
-cst_io.py - CST에서 내보낸 파일을 읽는 함수
+cst_io.py - readers for files exported from CST
 
-지원 형식 (둘 중 편한 것으로 내보내면 됨):
-  1) Touchstone  : <이름>.s1p        (CST: Post-Processing > Import/Export > Touchstone)
-  2) ASCII 표    : <이름>.txt        (CST: 1D 그래프에서 Export Plot Data (ASCII))
-     - S11: 1열 주파수[GHz], 2열 |S11|[dB]  (또는 2열 실수부 + 3열 허수부)
-     - 방사패턴: 1열 theta[deg], 2열 지향성[dBi]
+Supported formats (export whichever is convenient):
+  1) Touchstone  : <name>.s1p        (CST: Post-Processing > Import/Export > Touchstone)
+  2) ASCII table : <name>.txt        (CST: Export Plot Data (ASCII) from a 1D plot)
+     - S11: column 1 frequency [GHz], column 2 |S11| [dB]  (or column 2 real + column 3 imaginary)
+     - Radiation pattern: column 1 theta [deg], column 2 directivity [dBi]
 
-모든 결과는 F_MIN~F_MAX 사이 N_FREQ 점으로 보간해서 돌려줍니다(파일마다 점 개수가 달라도 됨).
+All results are interpolated to N_FREQ points between F_MIN and F_MAX (files may have different point counts).
 """
 import os
 import re
@@ -19,7 +19,7 @@ _NUM = re.compile(r"^[\s]*[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?")
 
 
 def find_file(name, exts=(".s1p", ".txt", ".dat")):
-    """cst_exports 폴더에서 <name>.s1p / .txt / .dat 중 있는 파일 경로를 반환 (없으면 None)"""
+    """Return the path of <name>.s1p / .txt / .dat in the cst_exports folder (None if missing)"""
     for e in exts:
         p = os.path.join(cfg.EXPORT_DIR, name + e)
         if os.path.exists(p):
@@ -46,7 +46,7 @@ def _numeric_rows(path):
 
 
 def read_s11(path):
-    """S11 파일 -> (f[Hz] 균일 격자, |S11| 선형 크기)"""
+    """S11 file -> (f [Hz] on a uniform grid, |S11| linear magnitude)"""
     f_out = np.linspace(cfg.F_MIN, cfg.F_MAX, cfg.N_FREQ)
     if path.lower().endswith(".s1p"):
         import skrf as rf
@@ -55,9 +55,9 @@ def read_s11(path):
     else:
         A, header = _numeric_rows(path)
         f = A[:, 0]
-        # 주파수 단위 추정: 값이 1e6보다 작으면 GHz로 간주
+        # guess the frequency unit: values below 1e6 are taken as GHz
         f = f * 1e9 if f.max() < 1e6 else f
-        if A.shape[1] >= 3:                              # 실수/허수
+        if A.shape[1] >= 3:                              # real/imaginary
             mag = np.hypot(A[:, 1], A[:, 2])
         else:
             v = A[:, 1]
@@ -66,19 +66,19 @@ def read_s11(path):
     order = np.argsort(f)
     f, mag = f[order], mag[order]
     if f.min() > cfg.F_MIN + 1e6 or f.max() < cfg.F_MAX - 1e6:
-        raise ValueError(f"{os.path.basename(path)}: 주파수 범위 {f.min()/1e9:.2f}~{f.max()/1e9:.2f} GHz가 "
-                         f"설정({cfg.F_MIN/1e9:.0f}~{cfg.F_MAX/1e9:.0f} GHz)을 덮지 못합니다. CST 주파수 범위를 확인하세요.")
+        raise ValueError(f"{os.path.basename(path)}: frequency range {f.min()/1e9:.2f}-{f.max()/1e9:.2f} GHz does not "
+                         f"cover the configured {cfg.F_MIN/1e9:.0f}-{cfg.F_MAX/1e9:.0f} GHz. Check the CST frequency range.")
     return f_out, np.interp(f_out, f, mag)
 
 
 def read_cut(path):
-    """방사패턴 컷 파일 -> (theta[-180..180], 지향성 dBi).
+    """Radiation-pattern cut file -> (theta [-180..180], directivity dBi).
 
-    두 가지 CST 형식을 자동으로 구분합니다.
-      (가) 1D/극좌표 그래프의 Export Plot Data: 1열 각도, 2열 지향성
-      (나) Farfield ASCII 내보내기: Theta, Phi, Abs(Dir.) ... 여러 열
-           -> 'Dir'(없으면 'Gain') 열을 지향성으로 쓰고, phi=180/270 쪽은 theta를 음수로 바꿔 한 컷으로 합침
-    CST의 0~360도 표기는 자동 변환
+    Two CST formats are detected automatically.
+      (a) Export Plot Data from a 1D/polar plot: column 1 angle, column 2 directivity
+      (b) Farfield ASCII export: Theta, Phi, Abs(Dir.) ... several columns
+           -> the 'Dir' column ('Gain' if absent) is used; for phi = 180/270 theta is negated to form one cut
+    CST's 0-360 degree notation is converted automatically
     """
     A, header = _numeric_rows(path)
     hl = header.lower()
@@ -98,7 +98,7 @@ def read_cut(path):
                 break
         th, ph, val = A[:, 0].copy(), A[:, 1].copy(), A[:, col].copy()
         phis = np.unique(np.round(ph, 3))
-        if len(phis) > 2:                       # 3D 전체를 내보낸 경우: 파일 이름으로 컷 선택
+        if len(phis) > 2:                       # full 3D export: pick the cut from the file name
             p0 = 90.0 if "phi90" in os.path.basename(path).lower() else 0.0
             keep = np.isclose(ph, p0) | np.isclose(ph, p0 + 180)
             th, ph, val = th[keep], ph[keep], val[keep]
@@ -113,23 +113,23 @@ def read_cut(path):
     th, idx = np.unique(th, return_index=True)
     val = val[idx]
     if val.max() > 30:
-        raise ValueError(f"{os.path.basename(path)}: 지향성 최댓값이 {val.max():.1f} dBi로 비정상입니다. "
-                         f"각도 열을 지향성으로 읽은 것 같습니다. 파일 첫 5줄을 확인하세요.")
+        raise ValueError(f"{os.path.basename(path)}: peak directivity {val.max():.1f} dBi is not plausible. "
+                         f"An angle column was probably read as directivity. Check the first 5 lines of the file.")
     return th, val
 
 
 def read_sparams(path):
-    """다포트 Touchstone(.s3p 등) -> (f, S 행렬). 10주차 상호결합용"""
+    """Multi-port Touchstone (.s3p etc.) -> (f, S matrix). Used for the week-10 mutual coupling"""
     import skrf as rf
     nw = rf.Network(path)
     return nw.f, nw.s
 
 
 def load_run(name):
-    """이름으로 S11 읽기. 파일이 없으면 FileNotFoundError와 함께 무엇을 해야 하는지 안내"""
+    """Read S11 by name. If the file is missing, raise FileNotFoundError explaining what to do"""
     p = find_file(name)
     if p is None:
         raise FileNotFoundError(
-            f"'{name}.s1p' 또는 '{name}.txt' 파일이 {cfg.EXPORT_DIR} 에 없습니다. "
-            f"CST에서 해당 설계를 계산하고 이 이름으로 내보내세요.")
+            f"'{name}.s1p' or '{name}.txt' not found in {cfg.EXPORT_DIR}. "
+            f"Solve that design in CST and export it under this name.")
     return read_s11(p)

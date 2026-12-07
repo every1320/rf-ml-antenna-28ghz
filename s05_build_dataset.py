@@ -1,13 +1,13 @@
 # -*- coding: utf-8 -*-
 """
-[4주차] CST 결과 + 공식 모델 값을 하나의 표(dataset.csv)로 정리하고 경향 점검
+[Week 4] Merge CST results and formula-model values into one table (dataset.csv) and check the trends
 
-실행:  python s05_build_dataset.py
-결과:
-  data/dataset.csv            (입력 3개, CST 특징값 4개, 공식 모델 특징값 3개)
-  figures/w4_all_s11.png      (모든 CST S11)
-  figures/w4_trends.png       (입력 vs 출력 경향)
-  figures/w4_lowfi_vs_cst.png (공식 모델 vs CST 공진주파수: 체계적 차이 확인)
+Run:  python s05_build_dataset.py
+Output:
+  data/dataset.csv            (3 inputs, 4 CST features, 3 formula-model features)
+  figures/w4_all_s11.png      (all CST S11 curves)
+  figures/w4_trends.png       (input vs output trends)
+  figures/w4_lowfi_vs_cst.png (formula model vs CST resonance: systematic offset)
 """
 import os
 import numpy as np
@@ -35,7 +35,7 @@ lf = lowfi_features(df[cfg.PARAM_NAMES].values)
 for k, v in lf.items():
     df["lf_" + k] = v
 df.to_csv(os.path.join(cfg.DATA_DIR, "dataset.csv"), index=False)
-print(f"{len(df)}개 결과 -> data/dataset.csv\n")
+print(f"{len(df)} results -> data/dataset.csv\n")
 print(df[["run_id", *cfg.PARAM_NAMES, "f_res_GHz", "lf_f_res_GHz", "s11_min_dB", "band_max_dB"]].round(2).to_string(index=False))
 
 fig, ax = plt.subplots(figsize=(8, 4.5))
@@ -68,7 +68,7 @@ ax.grid(alpha=0.3); fig.tight_layout(); fig.savefig(os.path.join(cfg.FIG_DIR, "w
 r_L = np.corrcoef(df["L"], df["f_res_GHz"])[0, 1]
 r_lf = np.corrcoef(df["lf_f_res_GHz"], df["f_res_GHz"])[0, 1]
 bias = (df["f_res_GHz"] - df["lf_f_res_GHz"]).mean()
-print(f"\n[점검] L ↔ CST 공진주파수 상관계수 = {r_L:+.2f}  (-0.7보다 더 음수면 정상)")
-print(f"[점검] 공식 모델 ↔ CST 공진주파수 상관계수 = {r_lf:+.2f}, 평균 차이 {bias:+.2f} GHz "
-      "(상관이 높고 차이가 일정하면 다중충실도 모델이 잘 작동할 조건)")
-print(f"[점검] 공진이 거의 안 보이는 점(S11min > -3 dB): {int((df.s11_min_dB > -3).sum())}개")
+print(f"\n[CHECK] correlation L vs CST resonance = {r_L:+.2f}  (expected below -0.7)")
+print(f"[CHECK] correlation formula vs CST resonance = {r_lf:+.2f}, mean offset {bias:+.2f} GHz "
+      "(high correlation with a steady offset is what the multi-fidelity model needs)")
+print(f"[CHECK] designs with almost no resonance (S11min > -3 dB): {int((df.s11_min_dB > -3).sum())}")

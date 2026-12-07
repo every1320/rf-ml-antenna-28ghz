@@ -1,13 +1,13 @@
 # -*- coding: utf-8 -*-
 """
-[3~4주차] Parameter Sweep 결과를 한 번에 내보낸 파일을 설계점별 파일로 나누기
+[Weeks 3-4] Split one exported Parameter Sweep file into one file per design point
 
-CST에서 스윕 20회 결과의 S1,1 곡선을 '한 개의 ASCII 파일'로 내보내면,
-이 스크립트가 각 곡선의 #Parameters 줄(L, W, xf 값)을 읽어 doe.csv의 설계점과 짝지은 뒤
-cst_exports 폴더에 doe_000.txt ~ doe_019.txt로 나눠 저장합니다.
+If the S1,1 curves of all 20 sweep runs are exported from CST as one ASCII file,
+this script reads the #Parameters line (L, W, xf) of each curve, matches it to a design point in doe.csv
+and saves doe_000.txt ... doe_019.txt in the cst_exports folder.
 
-실행:  python s04b_split_sweep_export.py cst_exports\\sweep_all.txt
-그 다음: python s04_check_exports.py  로 결과 점검
+Run:   python s04b_split_sweep_export.py cst_exports\\sweep_all.txt
+Then:  python s04_check_exports.py  to check the results
 """
 import os
 import re
@@ -18,7 +18,7 @@ import pandas as pd
 import config as cfg
 
 if len(sys.argv) < 2:
-    raise SystemExit("사용법: python s04b_split_sweep_export.py <CST에서 내보낸 ASCII 파일 경로>")
+    raise SystemExit("Usage: python s04b_split_sweep_export.py <path to the ASCII file exported from CST>")
 src = sys.argv[1]
 doe = pd.read_csv(os.path.join(cfg.DATA_DIR, "doe.csv"))
 
@@ -51,9 +51,9 @@ with open(src, "r", encoding="utf-8", errors="ignore") as fp:
             cur["rows"].append(vals[:3])
 
 if not blocks:
-    raise SystemExit("파일에서 '#Parameters = {...}' 줄을 찾지 못했습니다.\n"
-                     "-> 곡선이 하나만 들어 있거나 다른 형식입니다. 문서 3주차 '방법 B(하나씩 내보내기)'로 진행하세요.")
-print(f"곡선 {len(blocks)}개를 찾았습니다.")
+    raise SystemExit("No '#Parameters = {...}' line found in the file.\n"
+                     "-> It holds a single curve or a different format. Export each run separately instead (doe_000.txt, ...).")
+print(f"Found {len(blocks)} curves.")
 
 written, unmatched = [], []
 for b in blocks:
@@ -76,11 +76,11 @@ for b in blocks:
             fp.write("\t".join(f"{v:.6g}" for v in r) + "\n")
     written.append(run_id)
 
-print(f"저장: {len(written)}개 -> {sorted(written)}")
+print(f"Saved: {len(written)} -> {sorted(written)}")
 if unmatched:
-    print(f"[주의] doe.csv와 짝을 찾지 못한 곡선 {len(unmatched)}개: {unmatched}")
-    print("       CST 스윕에 입력한 값이 doe_checklist.txt와 같은지(소수 둘째 자리) 확인하세요.")
+    print(f"[WARN] {len(unmatched)} curves without a match in doe.csv: {unmatched}")
+    print("       Check that the values in the CST sweep match doe_checklist.txt (two decimals).")
 missing = sorted(set(doe.run_id) - set(written))
 if missing:
-    print(f"[참고] 이번 파일에 없던 설계점: {missing}")
-print("다음: python s04_check_exports.py")
+    print(f"[INFO] Design points not in this file: {missing}")
+print("Next: python s04_check_exports.py")

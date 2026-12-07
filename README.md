@@ -54,7 +54,7 @@ Every ML recommendation is re-checked in CST. Part 2 then asks what a single goo
 5. **Use symmetry before coarsening the mesh.** The 1×3 array needed 166k cells (limit 100k). Narrowing the frequency range did nothing because the mesh was set by geometry edges. A magnetic symmetry plane (y = 0) halved the model to 75k cells and kept the same 12 cells/λ as the single element, so the two results stay comparable.
 6. **The embedded element did not behave as the textbook suggests.** At +45° to +60° in the array plane the EEP was 1.4–1.6 dB *higher* than the isolated element, while a 1.5–2 dB dip appeared around −20° to −30°. Two effects are mixed: re-radiation from the 50 Ω-terminated neighbours (−17 dB coupling) and a larger ground plane (1.9λ vs 0.9λ). The 6° beam squint comes from the x-offset probe feed.
 7. **Scan loss is more than cosθ.** Using the CST EEP, scan loss at 60° was 1.75 dB worse than the projected-aperture model, because the EEP also carries the patch E-plane roll-off and coupling. The small +0.15 dB gain at 5–10° is the EEP peak at 6°, consistent with week 10.
-8. **Sidelobes, not gain, set the phase-shifter bit count.** The mean gain loss matched 20·log10(sin a / a), a = π/2^B, to three decimals (3-bit: −0.234 vs −0.224 dB). Quantization lobes and pointing error degrade much faster; for an 8-element array, 5 bits keeps the worst SLL within 1.2 dB of uniform and pointing error below 0.9° (7% of the 12.6° beamwidth).
+8. **Sidelobes, not gain, set the phase-shifter bit count.** The mean gain loss matched 20·log10(sin a / a), a = π/2^B, to three decimals (3-bit: −0.234 vs −0.224 dB). Quantization lobes and pointing error degrade much faster; for an 8-element array, 5 bits keeps the worst SLL within 1.2 dB of uniform and pointing error at or below 0.9° (7% of the 12.6° beamwidth).
 
 ## Flow
 | Step | Tool | Output |
@@ -78,22 +78,21 @@ Every ML recommendation is re-checked in CST. Part 2 then asks what a single goo
 - Array analysis: 8 elements along x (8×8 for the u–v map), uniform or Taylor weights, ideal or quantized phase
 
 ## Reproduce
-```bat
-cd C:\rfml
-venv\Scripts\activate
-cd rf-ml-antenna-cst
+```bash
+git clone https://github.com/every1320/rf-ml-antenna-28ghz.git
+cd rf-ml-antenna-28ghz
 pip install -r requirements.txt
-rem Part 1 (uses the CST exports in cst_exports/)
+# Part 1 (uses the CST exports in cst_exports/)
 python s05_build_dataset.py
 python s06_train_surrogate.py
 python s08_final_design.py
-rem Part 2
+# Part 2
 python s09_array_factor.py
 python s10_embedded_element.py
 python s11_taper_scan.py
 python s12_phase_quant.py
 ```
-The CST result files (`cst_exports/*.s1p`, `*.s3p`, `*.txt`) are included, so the Python part runs without CST.
+The CST result files (`cst_exports/*.s1p`, `*.s3p`, `*.txt`) are included, so the Python part runs without CST. The week-by-week numbers are in [results_log.md](results_log.md).
 
 ## Limitations
 - CST Learning Edition mesh-cell cap (100k) → coarse mesh (convergence checked). No scripting, so CST runs were set up by hand.
