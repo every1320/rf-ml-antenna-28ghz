@@ -1,13 +1,13 @@
 # -*- coding: utf-8 -*-
 """
-features.py - S11 곡선에서 '숫자 몇 개'(특징값)를 뽑아내는 함수 모음
+features.py - extract a few numbers (features) from an S11 curve
 
-머신러닝 모델은 곡선 전체보다 이런 요약값을 예측하는 편이 훨씬 쉽습니다.
-  f_res_GHz   : S11이 가장 낮은 주파수 (공진주파수)
-  s11_min_dB  : 그때의 S11 [dB]
-  bw10_MHz    : 공진점을 포함하는 S11 < -10 dB 연속 구간 폭 (없으면 0)
-  band_max_dB : 목표 대역(27.5~28.35 GHz) 안에서 S11의 최댓값 = '가장 나쁜 값'
-                -> 최적화 목표. -10 dB 이하면 대역 전체가 정합된 것
+An ML model predicts these summary values far more easily than the whole curve.
+  f_res_GHz   : frequency of minimum S11 (resonant frequency)
+  s11_min_dB  : S11 at that frequency [dB]
+  bw10_MHz    : width of the continuous S11 < -10 dB region containing the resonance (0 if none)
+  band_max_dB : maximum S11 inside the target band (27.5-28.35 GHz) = the worst value
+                -> optimization target; at or below -10 dB the whole band is matched
 """
 import numpy as np
 import config as cfg
@@ -24,7 +24,7 @@ def extract_features(f, s11):
         "f_res_GHz": f[i0] / 1e9,
         "s11_min_dB": s[i0],
     }
-    # -10 dB 연속 구간 (공진점에서 좌우로 확장)
+    # continuous -10 dB region (grow left and right from the resonance)
     if s[i0] < -10:
         lo = i0
         while lo > 0 and s[lo - 1] < -10:

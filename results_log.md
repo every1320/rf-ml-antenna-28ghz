@@ -1,54 +1,50 @@
-# 결과 기록표 (AI × EM 패치 안테나 설계 자동화)
+# Results log (physics-informed ML for a 28 GHz patch antenna)
 
-> 가이드 부록 A와 같은 항목입니다. 주차가 끝날 때마다 빈칸을 채우고 `git commit` 하세요.
-> 이 숫자들이 나중에 README와 이력서 문장이 됩니다.
+> Week-by-week record of the numbers behind the README.
 
-## 1. 주차별 결과
+## 1. Results by week
 
-| 주차 | 항목 | 값 |
+| Week | Item | Value |
 |---|---|---|
-| 1 | CST 학습판 버전 | CST Studio Suite 2026 Learning Edition |
-| 2 | 메쉬 설정 / 셀 수 / 1회 계산 시간 | Near to model 12, Far from model 6 (cells per wavelength) / 91,476개 (설계마다 약 84k~91k) / 약 45초 |
-| 2 | 메쉬 수렴: 마지막 두 단계 공진 차이 | 10 → 12: 26.450 → 26.480 GHz, **0.11%** (기준 0.5% 통과) |
-| 2 | 초기 설계(L 2.60 / W 3.55 / xf 0.60): CST 공진 / 공식 공진 / 대역 최악 S11 | 26.48 GHz / 27.99 GHz(공동 공진), 29.20 GHz(S11 최소, 프로브 포함) / −2.37 dB (S11 최소 −9.12 dB) |
-| 2 | 탐색 범위 보정 | CST 공진이 공식보다 낮아 L 범위를 2.30~2.90 → **2.10~2.75 mm**로 조정 |
-| 3 | 스윕 총 계산 시간 / 실패한 시퀀스 | 20회 약 15분 (회당 약 45초) / 0개 |
-| 3 | 공진 분포 | 약 25.1~31.9 GHz (28 GHz가 범위 중앙) |
-| 4 | 유효 데이터 수 / 내보내기 방법 | 20개 / 방법 A (한 번에 ASCII 내보내기 → `s04b` 자동 분할, Run ID = doe 번호 + 2) |
-| 4 | L ↔ CST 공진 상관 / 공식 ↔ CST 상관 / 평균 차이 | −0.95 / **+0.99** (수정 전 0.89) / −3.25 GHz |
-| 4 | 공식 모델 수정 | 공식 공진이 24~32 GHz 구간 밖이라 7개(35%)가 32 GHz에서 잘림 → 계산 구간 18~40 GHz로 확장. 직선 보정 후 오차 0.82 → 0.27 GHz |
-| 5 | 공진 MAE (LOO): 공식 / 선형 / GP / 다중충실도 | 3,252 / 110 / **27** / 55 MHz (GP R² 0.999) |
-| 5 | band_max MAE: GP / 다중충실도, 승자 | 0.71 / 0.72 dB, **GP** (R² 0.94) |
-| 5 | s11_min MAE: GP / 다중충실도 | 2.10 / 2.43 dB (R² 0.59, 정합 깊이는 예측이 어려움) |
-| 6 | 학습곡선 교차 지점, 4개일 때 GP vs MF 오차 | 약 **14회**에서 교차 / 4개: GP 708 vs **MF 251 MHz** (2.8배), 8개: 131 vs 64 MHz |
-| 6 | 추천 설계 (L 2.53 / W 3.34 / xf 1.10): 예측 vs CST | band_max −12.77 ± 0.7 vs **−10.68 dB** (2.1 dB 과신) / 공진 28.34 vs 28.25 GHz (오차 90 MHz) / CST S11 최소 약 −28 dB |
-| 6 | 비교 기준: DOE 최고 | doe_015 (L 2.53 / W 3.75 / xf 1.04): band_max −12.26 dB |
-| 7 | (A) −10 dB 도달: BO / LHS | BO 13회 / LHS 중앙값 7회 (LHS 유리) |
-| 7 | (B) LHS 최고값(−12.26 dB) 도달: BO / LHS | BO 16회 안에 미도달 (최고 −11.25 dB, bo_007: L 2.63 / W 2.81 / xf 1.09) / LHS 중앙값 11회 |
-| 7 | 최종 설계 L / W / xf, 출처(run_id) | 2.53 / 3.75 / 1.04 mm, **doe_015** (LHS) |
-| 8 | 최종: 공진, 대역 최악 S11, BW, 최대 지향성 | 27.80 GHz / −12.3 dB / 1,470 MHz / 7.3 dBi (앞뒤비 약 18 dB, 3 dB 빔폭 약 80°) |
-| 8 | GitHub 주소 / LinkedIn 게시일 | https://github.com/every1320/rf-ml-antenna-28ghz / |
-| 9 | 60° 부엽 악화 원인 (한 문장) | 간격 0.5λ에서 60° 조향 시 격자 로브가 보이지 않는 영역 바로 바깥(u = sin60° − 2 = −1.13)까지 다가와, −90° 근처 패턴이 −4.5 dB까지 올라옴 (0.7λ 간격은 30°부터 격자 로브 0 dB) |
-| 10 | S3,2 @28 GHz / 45°·60° EEP vs 단독 (또는 '생략') | −17.3 dB (S1,2와 거의 같음, 대칭 확인) / 45°: 4.3 vs 2.7 dBi, 60°: 1.8 vs 0.4 dBi (+θ쪽은 EEP가 높고, −20~−30°에서는 약 1.5~2 dB 움푹 들어감). 1×3 모델: XZ면 자기벽 대칭, 12 cells/λ, 75,240셀, Port 2만 여기, S2,2 공진 약 27.9 GHz |
-| 11 | 스캔 손실 45° / 60° (소자 패턴 출처) | −2.41 / −4.75 dB (CST 1×3 내장 소자 패턴, φ=0, +θ 방향), cosθ 모델 −1.51 / −3.01 dB. Taylor −25 dB: SLL −12.8 → −24.4 dB, HPBW 12.6 → 15.2°, 테이퍼 손실 −0.45 dB |
-| 12 | 비트 수 결론 (한 문장) | 이득 손실은 3비트도 평균 −0.23 dB로 작고(이론 sinc식과 일치), 비트 수를 정하는 것은 양자화 부엽과 지향 오차 → 8소자·0~50° 조향에서 5비트면 최악 SLL −11.6 dB(균일 대비 +1.2 dB), 지향 오차 0.9° 이하 |
+| 1 | CST version | CST Studio Suite 2026 Learning Edition |
+| 2 | Mesh setting / cell count / time per run | Near to model 12, far from model 6 (cells per wavelength) / 91,476 cells (84k–91k per design) / about 45 s |
+| 2 | Mesh convergence: resonance change over the last two steps | 10 → 12: 26.450 → 26.480 GHz, **0.11%** (criterion 0.5%, passed) |
+| 2 | Initial design (L 2.60 / W 3.55 / xf 0.60): CST resonance / formula resonance / worst in-band S11 | 26.48 GHz / 27.99 GHz (cavity), 29.20 GHz (S11 minimum, probe included) / −2.37 dB (S11 minimum −9.12 dB) |
+| 2 | Search-range correction | CST resonated below the formula, so the L range moved from 2.30–2.90 to **2.10–2.75 mm** |
+| 3 | Total sweep time / failed sequences | 20 runs in about 15 min (about 45 s each) / 0 |
+| 3 | Resonance spread | about 25.1–31.9 GHz (28 GHz near the centre) |
+| 4 | Valid data points / export method | 20 / one ASCII export of the whole sweep, split by `s04b` (Run ID = DOE number + 2) |
+| 4 | Correlation L vs CST resonance / formula vs CST / mean offset | −0.95 / **+0.99** (0.89 before the fix) / −3.25 GHz |
+| 4 | Formula-model fix | 7 of 20 formula resonances (35%) fell outside 24–32 GHz and were clipped at 32 GHz → grid widened to 18–40 GHz. Error after a linear fit 0.82 → 0.27 GHz |
+| 5 | Resonance MAE (LOO): formula / linear / GP / multi-fidelity | 3,252 / 110 / **27** / 55 MHz (GP R² 0.999) |
+| 5 | band_max MAE: GP / multi-fidelity, winner | 0.71 / 0.72 dB, **GP** (R² 0.94) |
+| 5 | s11_min MAE: GP / multi-fidelity | 2.10 / 2.43 dB (R² 0.59; match depth is hard to predict) |
+| 6 | Learning-curve crossover, GP vs MF error at 4 runs | crossover at about **14 runs** / 4 runs: GP 708 vs **MF 251 MHz** (2.8×), 8 runs: 131 vs 64 MHz |
+| 6 | Recommended design (L 2.53 / W 3.34 / xf 1.10): predicted vs CST | band_max −12.77 ± 0.7 vs **−10.68 dB** (2.1 dB over-confident) / resonance 28.34 vs 28.25 GHz (90 MHz error) / CST S11 minimum about −28 dB |
+| 6 | Reference: best DOE point | doe_015 (L 2.53 / W 3.75 / xf 1.04): band_max −12.26 dB |
+| 7 | (A) Runs to reach −10 dB: BO / LHS | BO 13 / LHS median 7 (LHS better) |
+| 7 | (B) Runs to reach the LHS best (−12.26 dB): BO / LHS | BO did not reach it within 16 runs (best −11.25 dB, bo_007: L 2.63 / W 2.81 / xf 1.09) / LHS median 11 |
+| 7 | Final design L / W / xf, source (run_id) | 2.53 / 3.75 / 1.04 mm, **doe_015** (LHS) |
+| 8 | Final: resonance, worst in-band S11, bandwidth, max directivity | 27.80 GHz / −12.3 dB / 1,470 MHz / 7.3 dBi (front-to-back about 18 dB, 3 dB beamwidth about 80°) |
+| 9 | Why the sidelobe rises at 60° (one sentence) | At 0.5λ spacing and 60° steering the grating lobe sits just outside visible space (u = sin60° − 2 = −1.13), so the pattern near −90° rises to −4.5 dB (at 0.7λ a full 0 dB grating lobe appears from 30°) |
+| 10 | S3,2 at 28 GHz / EEP vs isolated at 45° and 60° | −17.3 dB (almost equal to S1,2, symmetry check) / 45°: 4.3 vs 2.7 dBi, 60°: 1.8 vs 0.4 dBi (EEP higher toward +θ, a 1.5–2 dB dip around −20° to −30°). 1×3 model: XZ magnetic symmetry plane, 12 cells/λ, 75,240 cells, only port 2 excited, S2,2 resonance about 27.9 GHz |
+| 11 | Scan loss at 45° / 60° (element pattern source) | −2.41 / −4.75 dB (CST 1×3 embedded element pattern, φ = 0, toward +θ), cosθ model −1.51 / −3.01 dB. Taylor −25 dB: SLL −12.8 → −24.4 dB, HPBW 12.6° → 15.2°, taper loss −0.45 dB |
+| 12 | Bit-count conclusion (one sentence) | Gain loss is small even at 3 bits (mean −0.23 dB, matching the sinc formula); the bit count is set by quantization lobes and pointing error → for 8 elements and 0–50° steering, 5 bits give a worst SLL of −11.6 dB (+1.2 dB vs uniform) and a pointing error of 0.9° or less |
 
-## 2. 판단과 이유 (README "Lessons learned" 후보)
+## 2. Decisions and reasons
 
-- **탐색 범위 보정 (2주차):** 첫 CST 결과(26.48 GHz)로 역산해 28 GHz 공진이 L ≈ 2.43 mm임을 확인하고, DOE 전에 L 범위를 옮겼다. 덕분에 20개 설계의 공진이 28 GHz를 중심으로 고르게 퍼졌다.
-- **저충실도 특징 포화 수정 (4주차):** 공식 모델 공진이 관측 구간 끝(32 GHz)에서 잘려 상관이 0.89에 그쳤다. 구간을 넓혀 0.99로 개선했다.
-- **GP vs 다중충실도 (5~6주차):** 데이터가 10개 이하일 때는 물리 공식을 결합한 모델이 2~3배 정확하고, 14개 이상이면 데이터만으로 학습한 GP로 충분했다.
-- **대리모델 1회 추천의 한계 (6주차):** 공진은 90 MHz 오차로 맞췄지만, 데이터가 희박한 xf 상한에서 대역 성능을 2.1 dB 과대 예측했다. 공진이 대역 중심(27.93 GHz)보다 0.3 GHz 높아 대역 아래 끝이 나빠졌다. 그래서 불확실성을 반영해 한 점씩 검증하는 베이지안 최적화로 넘어갔다.
+- **Search-range correction (week 2):** back-calculating from the first CST result (26.48 GHz) put the 28 GHz resonance at L ≈ 2.43 mm, so the L range was moved before the DOE. The 20 resonances then spread evenly around 28 GHz.
+- **Low-fidelity feature saturation (week 4):** the formula resonance was clipped at the edge of the grid (32 GHz), which held the correlation at 0.89. Widening the grid raised it to 0.99.
+- **GP vs multi-fidelity (weeks 5–6):** with 10 or fewer runs the physics-informed model was 2–3× more accurate; from about 14 runs a data-only GP was enough.
+- **Limits of a one-shot surrogate recommendation (week 6):** the resonance was predicted within 90 MHz, but the in-band match was over-estimated by 2.1 dB at the sparse upper edge of xf. The resonance sat 0.3 GHz above the band centre (27.93 GHz), which hurt the lower band edge. This is why uncertainty-aware Bayesian optimization, one point at a time, came next.
+- **BO vs LHS (week 7):** BO converged to the first promising region among its 6 start points (W ≈ 2.8, a second optimum) and did not reach the LHS best. With only three variables, space-filling LHS was already strong; BO's advantage should grow with more variables and costlier simulations. A single BO run is also subject to chance.
+- **Far-field file check (week 8):** in the Farfield ASCII format (Theta, Phi, Dir columns) the Phi column was first read as directivity, giving 270 dBi. The reader now detects the format and stops with an error above 30 dBi.
+- **Mesh-cap workaround (week 10):** the 1×3 array needed 166k cells, over the 100k Learning Edition cap. Instead of lowering the cells per wavelength, an XZ (y = 0) magnetic symmetry plane cut the model to 75k cells and kept the same 12 cells/λ as the single element. Narrowing the frequency range did not help because the mesh was set by geometry edges.
+- **Embedded element pattern opposite to expectation (week 10):** at wide angles toward +θ (45°, 60°) the EEP was 1.4–1.6 dB higher than the isolated element, while a 1.5–2 dB dip appeared around −20° to −30°. Candidate causes are re-radiation from the 50 Ω-terminated neighbours (−17 dB coupling), the larger ground plane (1.9λ vs 0.9λ) and the E-plane asymmetry from the offset feed (6° beam squint).
+- **Scan loss (week 11):** with the EEP, scan loss at 60° was −4.75 dB, 1.75 dB worse than cosθ (−3.0 dB). The +0.15 dB rise at 5–10° comes from the EEP peak at 6°. Steering was evaluated only toward +θ, where the EEP is favourable; −θ may be worse.
+- **Phase-shifter bits (week 12):** the mean gain loss matched 20·log10(sin a / a), a = π/2^B, to three decimals. Quantization lobes and pointing error, not gain, decide the bit count.
 
-- **BO vs LHS (7주차):** BO는 시작 6점 중 처음 좋아 보인 W≈2.8 영역(두 번째 최적)에 수렴해 LHS 최고점에 도달하지 못했다. 변수가 3개뿐인 문제에서는 고르게 뿌리는 LHS가 이미 강했다. BO의 이점은 변수가 많고 해석이 비쌀수록 커질 것으로 본다. 1회 실행 결과라 운의 영향도 있다.
-- **원거리장 파일 검증 (8주차):** Farfield ASCII(Theta·Phi·Dir 다열) 형식에서 Phi 열을 지향성으로 읽어 270 dBi가 나왔다. 형식을 자동으로 판별하고 30 dBi를 넘으면 오류로 멈추게 수정했다.
+## 3. Notes
 
-- **메쉬 제한 대응 (10주차):** 1×3 배열이 16.6만 셀로 학습판 한도(10만)를 넘었다. 파장당 셀 수를 낮추는 대신 XZ면(y=0) 자기벽 대칭면을 써서 7.5만 셀로 줄이고, 단일 소자와 같은 12 cells/λ를 유지했다. 주파수 범위 축소는 메쉬가 형상 경계로 정해져 효과가 없었다.
-- **내장 소자 패턴이 예상과 반대 (10주차):** +θ 쪽 넓은 각도(45°, 60°)에서 EEP가 단독 소자보다 1.4~1.6 dB 높았다. 반면 −20~−30°에서는 1.5~2 dB 움푹 들어가 비대칭이다. 원인 후보는 50 Ω 종단된 이웃 소자의 재방사(결합 −17 dB)와 그라운드 크기 차이(1.9λ vs 0.9λ), 급전 오프셋에 따른 E면 비대칭(주빔 6° 치우침)이다.
-- **스캔 손실 (11주차):** EEP 기반 스캔 손실이 60°에서 −4.75 dB로 cosθ(−3.0 dB)보다 1.75 dB 컸다. 5~10° 조향에서 오히려 +0.15 dB 오른 것은 EEP 최대 방향이 6°이기 때문이다. 조향은 EEP가 유리한 +θ 쪽만 계산했으므로 −θ 쪽은 더 나쁠 수 있다.
-- **위상변위기 비트 수 (12주차):** 평균 이득 손실은 이론식 20·log10(sin a / a), a = π/2^B와 소수 셋째 자리까지 일치했다. 실제로 비트 수를 결정하는 것은 이득이 아니라 양자화 부엽과 지향 오차다.
-
-## 3. 메모
-
-- CST 파라미터 이름: `subs`(기판 크기, `sub`는 CST 예약어), Python은 L, W, xf만 사용
-- 그림 파일을 사진 앱으로 열어 둔 채 스크립트를 실행하면 `OSError: [Errno 22]` 발생 → 사진 앱을 닫고 다시 실행
+- CST parameter names: `subs` (substrate size; `sub` is reserved in CST). Python uses only L, W and xf.
+- On Windows, running a script while a figure is open in the Photos app gives `OSError: [Errno 22]`; close the viewer and run again.

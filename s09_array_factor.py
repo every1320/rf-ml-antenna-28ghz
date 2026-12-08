@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
 """
-[9주차] 8x8 배열의 배열 인자(AF)와 빔 조향 - EM 없이 numpy로 계산
+[Week 9] Array factor (AF) and beam steering of an 8x8 array - numpy only, no EM
 
-실행:  python s09_array_factor.py
-결과:
-  figures/w9_steering.png   (0/15/30/45/60도 조향 시 E면 패턴)
-  figures/w9_uv_map.png     (30도 조향 시 8x8 2D 패턴 지도)
-  화면: 조향각별 HPBW, SLL 표
+Run:  python s09_array_factor.py
+Output:
+  figures/w9_steering.png   (E-plane patterns steered to 0/15/30/45/60 deg)
+  figures/w9_uv_map.png     (8x8 2D pattern map steered to 30 deg)
+  screen: HPBW and SLL per steering angle
 """
 import os
 import numpy as np
@@ -21,8 +21,8 @@ N, d = cfg.ARRAY_N, cfg.ARRAY_D_MM
 theta = np.arange(-90, 90.01, 0.1)
 w = np.ones(N)
 
-print(f"8x8 배열, 간격 {d:.2f} mm (= {d / cfg.LAMBDA0_MM:.2f} 파장), 28 GHz")
-print(f"{'조향각':>6s} {'실제 빔방향':>10s} {'HPBW':>8s} {'SLL':>8s}")
+print(f"8x8 array, spacing {d:.2f} mm (= {d / cfg.LAMBDA0_MM:.2f} wavelengths), 28 GHz")
+print(f"{'Steer':>6s} {'Beam dir.':>10s} {'HPBW':>8s} {'SLL':>8s}")
 fig, ax = plt.subplots(figsize=(8, 4.5))
 for t0 in (0, 15, 30, 45, 60):
     af = array_factor(w, d, theta, steering_phase(N, d, t0))
@@ -34,9 +34,9 @@ ax.set(xlabel="Theta (deg), phi = 0 plane", ylabel="Normalized AF (dB)", ylim=(-
        title="8-element (x-axis) array factor, uniform weights")
 ax.legend(); ax.grid(alpha=0.3)
 fig.tight_layout(); fig.savefig(os.path.join(cfg.FIG_DIR, "w9_steering.png"), dpi=150)
-print("이론 확인: 균일 배열 첫 부엽은 소자 수가 무한하면 -13.3 dB, 8소자는 -12.8 dB. 조향하면 빔폭이 약 1/cos(θ0)배 넓어짐")
+print("Theory check: the first sidelobe of a uniform array is -13.3 dB for infinite N and -12.8 dB for 8 elements; steering widens the beam by about 1/cos(θ0)")
 
-# 2D 지도 (u = sinθcosφ, v = sinθsinφ). 8x8 = x방향 AF x y방향 AF (분리형)
+# 2D map (u = sinθcosφ, v = sinθsinφ). 8x8 = AF along x times AF along y (separable)
 u = np.linspace(-1, 1, 401)
 U, V = np.meshgrid(u, u)
 inside = U ** 2 + V ** 2 <= 1
@@ -52,4 +52,4 @@ im = ax.pcolormesh(U, V, np.clip(P, -40, 0), shading="auto", cmap="viridis")
 fig.colorbar(im, label="dB")
 ax.set(xlabel="u = sinθ·cosφ", ylabel="v = sinθ·sinφ", title="8x8 pattern, steered to θ=30°, φ=0°", aspect="equal")
 fig.tight_layout(); fig.savefig(os.path.join(cfg.FIG_DIR, "w9_uv_map.png"), dpi=150)
-print("그래프 저장: figures/w9_steering.png, figures/w9_uv_map.png")
+print("Saved: figures/w9_steering.png, figures/w9_uv_map.png")

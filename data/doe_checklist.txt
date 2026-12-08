@@ -1,6 +1,6 @@
-CST 작업 체크리스트 (Parameter List에 L, W, xf 입력 -> 계산 -> 저장 이름으로 내보내기)
+CST checklist (enter L, W, xf in the Parameter List -> solve -> export under the save name)
 
-완료   저장 이름           L      W     xf   메모(공진 GHz)
+Done   Save name           L      W     xf   Note (resonance GHz)
 [ ]  doe_000      2.69   3.12   1.06   ________
 [ ]  doe_001      2.11   2.86   0.56   ________
 [ ]  doe_002      2.60   3.58   0.37   ________

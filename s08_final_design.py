@@ -1,15 +1,15 @@
 # -*- coding: utf-8 -*-
 """
-[8주차] 최종 설계 정리: 초기 vs 최적 S11, 방사패턴, README용 요약표
+[Week 8] Final design summary: initial vs optimized S11, radiation pattern, summary table for the README
 
-필요한 CST 결과 파일:
-  final.s1p (또는 .txt)  : best_design.json 설계의 S11
-  final_phi0.txt         : 28 GHz 방사패턴 E면(phi=0) 컷, 1열 theta, 2열 지향성 dBi
-  final_phi90.txt        : 28 GHz 방사패턴 H면(phi=90) 컷
-  nominal.s1p            : 2주차 초기 설계
+CST result files needed:
+  final.s1p (or .txt)    : S11 of the design in best_design.json
+  final_phi0.txt         : 28 GHz E-plane (phi=0) cut, column 1 theta, column 2 directivity dBi
+  final_phi90.txt        : 28 GHz H-plane (phi=90) cut
+  nominal.s1p            : week-2 initial design
 
-실행:  python s08_final_design.py
-결과:  figures/w8_before_after.png, data/final_pattern.npz, data/results_summary.md
+Run:     python s08_final_design.py
+Output:  figures/w8_before_after.png, data/final_pattern.npz, data/results_summary.md
 """
 import json
 import os
@@ -28,8 +28,8 @@ fin_f, fin_m = load_run("final")
 nom_f, nom_m = load_run("nominal")
 ff, fn = extract_features(fin_f, fin_m), extract_features(nom_f, nom_m)
 if abs(ff["band_max_dB"] - best["band_max_dB"]) > 1.0:
-    print(f"[주의] final 결과({ff['band_max_dB']:.1f} dB)가 BO 때 결과({best['band_max_dB']:.1f} dB)와 1 dB 이상 다릅니다. "
-          "CST에 입력한 값이 best_design.json과 같은지 확인하세요.")
+    print(f"[WARN] final result ({ff['band_max_dB']:.1f} dB) differs by more than 1 dB from the BO result ({best['band_max_dB']:.1f} dB). "
+          "Check that the CST values match best_design.json.")
 
 cuts = {}
 for k in ("phi0", "phi90"):
@@ -84,4 +84,4 @@ CST runs: LHS {len(ds)}, Bayesian optimization {len(bo)} (incl. {int((bo.source 
 """
 open(os.path.join(cfg.DATA_DIR, "results_summary.md"), "w", encoding="utf-8").write(md)
 print(md)
-print("저장: figures/w8_before_after.png, data/results_summary.md" + (", data/final_pattern.npz" if cuts else ""))
+print("Saved: figures/w8_before_after.png, data/results_summary.md" + (", data/final_pattern.npz" if cuts else ""))

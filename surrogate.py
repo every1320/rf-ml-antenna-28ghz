@@ -1,13 +1,13 @@
 # -*- coding: utf-8 -*-
 """
-surrogate.py - 대리모델 3종
+surrogate.py - three surrogate models
 
-  1) Linear  : 선형회귀 (비교 기준)
-  2) GP      : 가우시안 프로세스 - CST 결과만으로 학습
-  3) MF      : 다중충실도(physics + GP) - '공식 모델 예측값'을 CST 눈금에 맞추고 남는 차이를 GP로 보정
-               y_CST(x) ≈ ρ·y_공식(x) + b + GP_차이(x)
-               공식 모델이 큰 흐름(L이 길면 주파수가 내려감)을 이미 알고 있으므로
-               GP는 작은 보정만 배우면 됨 -> CST 횟수가 적을 때 특히 유리
+  1) Linear  : linear regression (baseline)
+  2) GP      : Gaussian process trained on CST results only
+  3) MF      : multi-fidelity (physics + GP) - scale the formula prediction to CST, then correct the rest with a GP
+               y_CST(x) ≈ ρ·y_formula(x) + b + GP_residual(x)
+               The formula already knows the main trend (longer L -> lower frequency),
+               so the GP only learns a small correction -> strongest when CST runs are few
 """
 import warnings
 import numpy as np
@@ -16,7 +16,7 @@ from sklearn.gaussian_process import GaussianProcessRegressor
 from sklearn.gaussian_process.kernels import ConstantKernel, Matern, WhiteKernel
 
 import config as cfg
-from lowfi_model import lowfi_s11, patch_quantities
+from lowfi_model import lowfi_s11
 
 warnings.filterwarnings("ignore", category=ConvergenceWarning)
 
@@ -24,8 +24,8 @@ LO = np.array([cfg.PARAM_BOUNDS[k][0] for k in cfg.PARAM_NAMES])
 HI = np.array([cfg.PARAM_BOUNDS[k][1] for k in cfg.PARAM_NAMES])
 FREQ = np.linspace(cfg.F_MIN, cfg.F_MAX, cfg.N_FREQ)
 _BAND = (FREQ >= cfg.BAND[0]) & (FREQ <= cfg.BAND[1])
-# 공식 모델의 공진은 CST보다 2~3 GHz 높아 32 GHz를 넘을 수 있으므로,
-# 공진주파수·최소 S11은 넓은 주파수 구간(18~40 GHz, 10 MHz 간격)에서 찾는다 (32 GHz에서 잘림 방지)
+# The formula resonance is 2-3 GHz above CST and can exceed 32 GHz, so the resonance and
+# minimum S11 are searched on a wide grid (18-40 GHz, 10 MHz step) to avoid clipping at 32 GHz
 FREQ_WIDE = np.linspace(18e9, 40e9, 2201)
 
 
@@ -45,7 +45,7 @@ def make_gp(seed=0):
 
 
 def random_candidates(n, seed=0):
-    """정규화 공간의 무작위 후보 (급전 제약 xf < L/2 - 0.1 만족분만)"""
+    """Random candidates in normalized space (only those meeting the feed constraint xf < L/2 - 0.1)"""
     rng = np.random.default_rng(seed)
     U = rng.random((n, len(cfg.PARAM_NAMES)))
     X = from_unit(U)
@@ -54,7 +54,7 @@ def random_candidates(n, seed=0):
 
 
 # ------------------------------------------------------------------
-# 공식 모델(저충실도) 특징값 - 여러 설계를 한 번에 계산 (벡터화)
+# Formula-model (low-fidelity) features for many designs at once (vectorized)
 # ------------------------------------------------------------------
 def lowfi_features(X_mm, chunk=2000):
     """X_mm: (n,3) [L,W,xf] -> dict of arrays: f_res_GHz, s11_min_dB, band_max_dB"""
@@ -77,10 +77,10 @@ def lowfi_features(X_mm, chunk=2000):
 
 class MFModel:
     """
-    다중충실도 모델 (Kennedy-O'Hagan 자기회귀 구조의 단순화 버전)
-        y_CST(x) ≈ ρ · y_공식(x) + b + δ(x)
-    ρ, b : 공식 모델 값을 CST 눈금에 맞추는 직선 (최소제곱)
-    δ(x) : 남는 차이를 GP로 학습
+    Multi-fidelity model (simplified Kennedy-O'Hagan autoregressive structure)
+        y_CST(x) ≈ ρ · y_formula(x) + b + δ(x)
+    ρ, b : straight line that maps the formula values onto CST (least squares)
+    δ(x) : remaining difference learned by a GP
     """
 
     def __init__(self, target, seed=0):
@@ -103,7 +103,7 @@ class MFModel:
 
 
 class GPModel:
-    """CST 데이터만 쓰는 GP (MFModel과 같은 사용법)"""
+    """GP on CST data only (same interface as MFModel)"""
 
     def __init__(self, target, seed=0):
         self.target, self.gp = target, make_gp(seed)
@@ -117,7 +117,7 @@ class GPModel:
 
 
 def best_model_class(metrics_csv, target):
-    """5주차 교차검증에서 MAE가 더 작았던 모델(GP 또는 MF)을 고른다"""
+    """Pick the model (GP or MF) with the lower MAE in the week-5 cross-validation"""
     import pandas as pd
     m = pd.read_csv(metrics_csv).set_index("target")
     mf, gp = m.loc[target, "MF (formula+GP)_MAE"], m.loc[target, "GP_MAE"]
