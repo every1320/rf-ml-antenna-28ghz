@@ -16,7 +16,7 @@ from sklearn.gaussian_process import GaussianProcessRegressor
 from sklearn.gaussian_process.kernels import ConstantKernel, Matern, WhiteKernel
 
 import config as cfg
-from lowfi_model import lowfi_s11, patch_quantities
+from lowfi_model import lowfi_s11
 
 warnings.filterwarnings("ignore", category=ConvergenceWarning)
 

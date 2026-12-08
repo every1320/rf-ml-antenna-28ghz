@@ -11,7 +11,6 @@ Run:     python s02_compare_lowfi_cst.py
 Output:  figures/w2_lowfi_vs_cst.png, figures/w2_mesh.png, comparison table on screen
 """
 import os
-import numpy as np
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
